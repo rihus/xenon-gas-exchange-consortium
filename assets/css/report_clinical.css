@@ -7,17 +7,19 @@ body {
 .title-container {
   width: 1133px;
 }
+/* RH: title 500 -> 720px (date box 350 -> 330px, margins 30 -> 20px) so longer subject ids
+   stay on one line (title is the bare id since 2026-12-17, no "Summary of"); report.write_one_page_pdf shrinks the font if one still does not fit */
 #big-title {
-  width: 500px;
+  width: 720px;
   font-size: 20pt;
   margin: 10px 10px;
   float: left;
   font-weight: normal;
 }
 #date-title {
-  width: 350px;
+  width: 330px;
   font-size: 12pt;
-  margin: 15px 30px;
+  margin: 15px 20px;
   text-align: right;
   float: right;
   font-weight: normal;

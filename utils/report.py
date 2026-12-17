@@ -6,7 +6,7 @@ from typing import Any, Dict
 import numbers
 
 import numpy as np
-from weasyprint import HTML
+from weasyprint import CSS, HTML
 from pathlib import Path
 import PyPDF2
 from git.repo import Repo
@@ -29,6 +29,38 @@ def get_git_branch() -> str:
         return f"{branch}@{commit_hash_short}"
     except Exception:
         return "unknown"
+
+
+# RH: every report page is one sheet (@page 850 x 460 pt in report_reset.css). A long subject id
+# (e.g. Breathe-Xe-001_ses-20261117) wrapped the page title onto a second line; the page body then
+# no longer fit, so WeasyPrint put it on a second sheet: a blank page before each page and the
+# bottom table cut off. Render, and while the page runs over one sheet, step the title font down.
+TITLE_FONT_PT = (20, 18, 16, 14, 12, 10)
+
+
+def write_one_page_pdf(html_content: str, project_root: Path, path: str):
+    """Write a one-sheet report page to PDF, shrinking the title until it fits one sheet.
+
+    Args:
+        html_content (str): rendered HTML of the page
+        project_root (Path): base for the relative asset / tmp URLs
+        path (str): path to save the PDF to
+    """
+    html = HTML(string=html_content, base_url=str(project_root))
+    for size in TITLE_FONT_PT:
+        # user stylesheet: needs !important to beat the page's own CSS
+        title_css = CSS(
+            string=f"#big-title, .title-container p {{ font-size: {size}pt !important; }}"
+        )
+        document = html.render(stylesheets=[title_css], dpi=300)
+        if len(document.pages) == 1:
+            break
+    else:
+        print(
+            f"WARNING: report page {os.path.basename(path)} runs onto "
+            f"{len(document.pages)} pages even with a {size} pt title"
+        )
+    document.write_pdf(target=path, dpi=300)
 
 
 def format_dict(dict_stats: Dict[str, Any]) -> Dict[str, Any]:
@@ -138,10 +170,7 @@ def clinical(dict_stats: Dict[str, Any], path: str):
     with open(path_html, "r", encoding="utf-8") as f:
         html_content = f.read()
     # Render PDF from HTML string, ensuring correct base for relative URLs
-    HTML(string=html_content, base_url=str(project_root)).write_pdf(
-        target=path,
-        dpi=300,
-    )
+    write_one_page_pdf(html_content, project_root, path)
 
 
 def grayscale(dict_stats: Dict[str, Any], path: str):
@@ -172,10 +201,7 @@ def grayscale(dict_stats: Dict[str, Any], path: str):
     with open(path_html, "r", encoding="utf-8") as f:
         html_content = f.read()
     # Render PDF from HTML string, ensuring correct base for relative URLs
-    HTML(string=html_content, base_url=str(project_root)).write_pdf(
-        target=path,
-        dpi=300,
-    )
+    write_one_page_pdf(html_content, project_root, path)
 
 
 def grayscale_cor(dict_stats: Dict[str, Any], path: str):
@@ -206,10 +232,7 @@ def grayscale_cor(dict_stats: Dict[str, Any], path: str):
     with open(path_html, "r", encoding="utf-8") as f:
         html_content = f.read()
     # Render PDF from HTML string, ensuring correct base for relative URLs
-    HTML(string=html_content, base_url=str(project_root)).write_pdf(
-        target=path,
-        dpi=300,
-    )
+    write_one_page_pdf(html_content, project_root, path)
 
 
 def intro(dict_info: Dict[str, Any], path: str):
@@ -240,10 +263,7 @@ def intro(dict_info: Dict[str, Any], path: str):
     with open(path_html, "r", encoding="utf-8") as f:
         html_content = f.read()
     # Render PDF from HTML string, ensuring correct base for relative URLs
-    HTML(string=html_content, base_url=str(project_root)).write_pdf(
-        target=path,
-        dpi=300,
-    )
+    write_one_page_pdf(html_content, project_root, path)
 
 
 def qa(dict_stats: Dict[str, Any], path: str):
@@ -274,10 +294,7 @@ def qa(dict_stats: Dict[str, Any], path: str):
     with open(path_html, "r", encoding="utf-8") as f:
         html_content = f.read()
     # Render PDF from HTML string, ensuring correct base for relative URLs
-    HTML(string=html_content, base_url=str(project_root)).write_pdf(
-        target=path,
-        dpi=300,
-    )
+    write_one_page_pdf(html_content, project_root, path)
 
 
 def clinical_osc_imaging(dict_stats: dict[str, Any], path: str):
@@ -310,10 +327,7 @@ def clinical_osc_imaging(dict_stats: dict[str, Any], path: str):
     with open(path_html, "r", encoding="utf-8") as f:
         html_content = f.read()
     # Render PDF from HTML string, ensuring correct base for relative URLs
-    HTML(string=html_content, base_url=str(project_root)).write_pdf(
-        target=path,
-        dpi=300,
-    )
+    write_one_page_pdf(html_content, project_root, path)
 
 
 def clinical_osc_imaging_correction(dict_stats: dict[str, Any], path: str):
@@ -346,10 +360,7 @@ def clinical_osc_imaging_correction(dict_stats: dict[str, Any], path: str):
     with open(path_html, "r", encoding="utf-8") as f:
         html_content = f.read()
     # Render PDF from HTML string, ensuring correct base for relative URLs
-    HTML(string=html_content, base_url=str(project_root)).write_pdf(
-        target=path,
-        dpi=300,
-    )
+    write_one_page_pdf(html_content, project_root, path)
 
 
 def combine_pdfs(pdf_list: list, path: str):
