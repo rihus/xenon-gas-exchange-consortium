@@ -5,10 +5,15 @@ Those configs hold every setting of a run (they are built by
 misc_py_scripts/cchmc_ild_configs/make_configs.py), so the normal use is to run them
 as they are, without --method or --overrides.
 
+RH: the 10 disease scans (all Duke protocol) have their configs in
+config/cchmc_ILD/Disease (built by make_disease_configs.py, same settings as the HC
+Duke configs). They are a third "site" folder, run with --sites=Disease; the default
+--sites=CCHMC,Duke leaves them out.
+
 Each config is run in its own python process (python main.py --config=...), so
 a crash in one run cannot stop the batch. Runs are sequential, since the
 pipeline writes to the shared tmp folder. A run takes about 70 s, the full 100
-runs about 2 h.
+runs about 2 h (the 10 disease runs about 12 min).
 
 By default each run uses the vent_normalization_method of its config file and
 writes into the output_folder of its config. --method overrides the method on
@@ -38,6 +43,9 @@ Usage (from the repo root, conda env xe_gx):
     python cchmc_ILD_batch_runner.py
     python cchmc_ILD_batch_runner.py --sites=Duke --subjects=HC002 --rerun
     python cchmc_ILD_batch_runner.py --overrides=output_folder=gx_osc_test
+    python cchmc_ILD_batch_runner.py --sites=Disease --dry_run
+    python cchmc_ILD_batch_runner.py --sites=Disease --subjects=IPF001,IRC428V1
+    python cchmc_ILD_batch_runner.py --sites=Disease
 """
 
 import glob
@@ -57,8 +65,9 @@ from utils import constants, io_utils
 
 FLAGS = flags.FLAGS
 
-flags.DEFINE_list("sites", ["CCHMC", "Duke"], "protocol folders in config/cchmc_ILD")
-flags.DEFINE_list("subjects", [], "subject config names, e.g. HC002,HC051 (default: all)")
+# RH: Disease = the disease-scan configs (Duke protocol), not part of the default
+flags.DEFINE_list("sites", ["CCHMC", "Duke"], "config folders in config/cchmc_ILD: CCHMC, Duke, Disease")
+flags.DEFINE_list("subjects", [], "subject config names, e.g. HC002,HC051 or IPF001,IRC428V1 (default: all)")
 flags.DEFINE_enum(
     "method",
     None,
@@ -391,7 +400,7 @@ def main(argv):
             config = load_config(path)
             done = not get_missing_methods(config)
             state = "skip (complete)" if done and not FLAGS.rerun else "run"
-            print("{:16s} {:6s} {:6s} {}".format(state, site, subject, path))
+            print("{:16s} {:7s} {:8s} {}".format(state, site, subject, path))
         return
 
     log_dir = os.path.join(FLAGS.batch_log_dir, datetime.now().strftime("%Y%m%d_%H%M%S"))
@@ -429,7 +438,7 @@ def main(argv):
                 status, note = run_config(path, run_log)
                 counts[status] = counts.get(status, 0) + 1
                 write(
-                    "{}  {:10s} {:6s} {:6s} {:6.0f} s  {}".format(
+                    "{}  {:10s} {:7s} {:8s} {:6.0f} s  {}".format(
                         datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                         status.upper(),
                         site,
