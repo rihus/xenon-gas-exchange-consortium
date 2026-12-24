@@ -701,7 +701,8 @@ def export_subject_csv(dict_stats: Dict[str, Any], path: str, overwrite=False):
 
     Uses the csv.DictWriter class to write a csv file. First, checks if the csv
     file exists and the header has been written. If not, writes the header. Then,
-    writes to a new file or new row of data in existing file.
+    writes to a new file or new row of data in existing file. Columns the existing
+    file does not have yet are added to it, with NA in its earlier rows.
 
     Args:
         dict_stats (dict): dictionary containing statistics to be exported
@@ -715,8 +716,23 @@ def export_subject_csv(dict_stats: Dict[str, Any], path: str, overwrite=False):
             writer.writeheader()
             writer.writerow(dict_stats)
     else:
+        # RH: match columns by name. Rows were appended by position before, so a new
+        # stats column would have shifted every value after it in data/stats_all.csv
+        with open(path, newline="") as csvfile:
+            rows = list(csv.reader(csvfile))
+        old_header = rows[0] if rows else []
+        new_columns = [key for key in header if key not in old_header]
+        header = old_header + new_columns
+        if new_columns:
+            path_temp = path + ".tmp"
+            with open(path_temp, "w", newline="") as csvfile:
+                writer = csv.writer(csvfile)
+                writer.writerow(header)
+                for row in rows[1:]:
+                    writer.writerow(row + ["NA"] * (len(header) - len(row)))
+            os.replace(path_temp, path)
         with open(path, "a", newline="") as csvfile:
-            writer = csv.DictWriter(csvfile, fieldnames=header)
+            writer = csv.DictWriter(csvfile, fieldnames=header, restval="NA")
             writer.writerow(dict_stats)
 
 

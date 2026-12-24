@@ -335,6 +335,8 @@ class StatsIOFields(object):
     OSC_DEFECTLOW_PCT = "osc_defectlow"
     OSC_HIGH_PCT = "osc_high"
     OSC_MEAN = "osc_mean"
+    # RH: whole-lung oscillation amplitude from k0, no images involved
+    OSC_K0 = "osc_k0"
     # RH: unbinned oscillation heterogeneity metrics
     OSC_STDDEV = "osc_stddev"
     OSC_COV = "osc_cov"

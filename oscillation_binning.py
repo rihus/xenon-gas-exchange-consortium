@@ -162,6 +162,35 @@ def bin_rbc_oscillations(
     return data_rbc_k0_proc, high_indices, low_indices, rbc_m_high, rbc_m_low
 
 
+def calculate_k0_oscillation(
+    data_gas: np.ndarray,
+    data_dissolved: np.ndarray,
+    rbc_m_ratio: float,
+    high_indices: np.ndarray,
+    low_indices: np.ndarray,
+) -> float:
+    """Calculate the whole-lung RBC oscillation amplitude from k0, without images.
+
+    RH: 100 x (mean high - mean low) / mean of the RBC k0 divided by the gas k0, with
+    the same high and low projections as the oscillation map. It uses no images and no
+    mask, so it covers all signal in the raw data. Same definition as k0_osc_amp of the
+    protocol comparison paper.
+
+    Args:
+        data_gas: gas phase data of shape (n_projections, n_points)
+        data_dissolved: dissolved phase data of shape (n_projections, n_points)
+        rbc_m_ratio: RBC:m ratio, the one used for the binning
+        high_indices: projections binned as high
+        low_indices: projections binned as low
+    Returns:
+        oscillation amplitude (high - low) in percent of the mean RBC signal.
+    """
+    data_rbc, _ = signal_utils.dixon_decomposition(data_dissolved[:, :1], rbc_m_ratio)
+    rbc_k0 = data_rbc[:, 0] / np.abs(data_gas[:, 0])
+    difference = np.mean(rbc_k0[high_indices]) - np.mean(rbc_k0[low_indices])
+    return float(100 * difference / np.mean(rbc_k0))
+
+
 def bin_rbc_oscillations_slidingwindows(
     data_gas: np.ndarray,
     data_dissolved: np.ndarray,

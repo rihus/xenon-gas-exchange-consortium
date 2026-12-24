@@ -113,6 +113,7 @@ class Subject(object):
         self.relative_vc_map = np.array([0.0])
         self.correction_map = np.array([0.0])
         self.key_radius = 0
+        self.osc_k0 = "NA"
         self.low_indices = np.array([0.0])
         self.high_indices = np.array([0.0])
         self.rbc_hb_correction_factor = "NA"
@@ -614,6 +615,14 @@ class Subject(object):
             low_factor=getattr(osc_cfg, "bandpass_low_factor", 0.5),
             high_factor=getattr(osc_cfg, "bandpass_high_factor", 2.5),
             min_quality=getattr(osc_cfg, "bandpass_min_quality", 20.0),
+        )
+        # RH: whole-lung oscillation from k0, to go with the map mean in the stats csv
+        self.osc_k0 = ob.calculate_k0_oscillation(
+            data_gas=self.data_gas,
+            data_dissolved=self.data_dissolved,
+            rbc_m_ratio=self.rbc_m_ratio,
+            high_indices=self.high_indices,
+            low_indices=self.low_indices,
         )
 
         if (
@@ -1544,6 +1553,7 @@ class Subject(object):
                     constants.StatsIOFields.OSC_MEAN: float(
                         metrics.mean(self.image_rbc_osc, self.mask_rbc)
                     ),
+                    constants.StatsIOFields.OSC_K0: self.osc_k0,
                     # RH: heterogeneity metrics, unbinned
                     constants.StatsIOFields.OSC_STDDEV: float(
                         metrics.std(self.image_rbc_osc, self.mask_rbc)

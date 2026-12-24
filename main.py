@@ -59,6 +59,7 @@ def get_vent_methods(config: base_config.Config) -> list:
 # RH: attributes set by Subject.reconstruction_rbc_oscillation, cached across methods
 OSC_RECON_FIELDS = (
     "data_rbc_k0",
+    "osc_k0",
     "high_indices",
     "low_indices",
     "rbc_m_ratio_high",
